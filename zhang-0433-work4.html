@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>甜屿烘焙坊</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="page">
+
+    <header class="topbar">
+        <div class="brand">
+            甜屿烘焙坊
+            <small>SWEET CRUMB PATISSERIE</small>
+        </div>
+        <div class="top-note">每日现烤 · 新鲜送达</div>
+        <a href="#cartPanel" class="cart-link">🛒 购物车</a>
+    </header>
+
+    <section class="hero">
+        <div>
+            <p class="eyebrow">FRESHLY BAKED EVERY DAY</p>
+            <h1>烘焙甜品商城</h1>
+            <p class="hero-text">精选现烤可颂、奶油蛋糕与纸杯甜品，新鲜出炉，香甜治愈。</p>
+            <a href="#goodsSection" class="hero-link">立即选购</a>
+        </div>
+        <div class="hero-icon">🥐</div>
+    </section>
+
+    <main class="clock-order-grid">
+
+        <section class="panel">
+            <h2>当前时间</h2>
+            <div class="clock">
+                <i class="num n12">12</i>
+                <i class="num n1">1</i>
+                <i class="num n2">2</i>
+                <i class="num n3">3</i>
+                <i class="num n4">4</i>
+                <i class="num n5">5</i>
+                <i class="num n6">6</i>
+                <i class="num n7">7</i>
+                <i class="num n8">8</i>
+                <i class="num n9">9</i>
+                <i class="num n10">10</i>
+                <i class="num n11">11</i>
+                <div class="hand hour" id="hourHand"></div>
+                <div class="hand minute" id="minuteHand"></div>
+                <div class="hand second" id="secondHand"></div>
+                <div class="pin"></div>
+            </div>
+            <div class="digital" id="digitalTime">00:00:00</div>
+            <div class="date" id="dateText">----</div>
+            <div class="time-rule" id="timeRuleText">08:00-10:00 减4元 ｜ 14:00-16:00 减3元</div>
+        </section>
+
+        <section class="panel" id="cartPanel">
+            <h2>购物车</h2>
+
+            <div class="cart-items" id="cartItems">暂无商品</div>
+
+            <div class="summary">
+                <div>
+                    <p>商品总额</p>
+                    <b id="goodsTotal">¥0.00</b>
+                </div>
+                <div>
+                    <p>配送费</p>
+                    <b id="deliveryFee">¥0.00</b>
+                </div>
+                <div>
+                    <p>金额优惠</p>
+                    <b id="amountDiscount">-¥0.00</b>
+                </div>
+                <div>
+                    <p>时间优惠</p>
+                    <b id="timeDiscount">-¥0.00</b>
+                </div>
+                <div class="pay-total">
+                    <p>应付金额</p>
+                    <b id="finalPay">¥0.00</b>
+                </div>
+            </div>
+
+            <button class="checkout-btn" id="checkoutBtn">结算</button>
+            <p class="message" id="message"></p>
+        </section>
+
+    </main>
+
+    <section id="goodsSection">
+        <div class="goods-heading">
+            <div>
+                <h2>精选甜品</h2>
+            </div>
+        </div>
+
+        <div class="goods-grid" id="goodsGrid"></div>
+    </section>
+
+</div>
+
+<script>
+    const products = [
+        { id: 1, emoji: "🥐", tag: "热销", name: "法式黄油可颂", desc: "层层酥脆，浓郁奶香，每日现烤。", price: 25 },
+        { id: 2, emoji: "🍰", tag: "推荐", name: "草莓奶油蛋糕", desc: "新鲜草莓搭配动物奶油，绵密清甜。", price: 42 },
+        { id: 3, emoji: "🧁", tag: "新品", name: "榛果纸杯蛋糕", desc: "浓郁巧克力内芯，搭配香脆榛果碎。", price: 32 }
+    ];
+
+    const timeRules = [
+        { start: 8, end: 10, discount: 4 },
+        { start: 14, end: 16, discount: 3 }
+    ];
+
+    const cart = { 1: 0, 2: 0, 3: 0 };
+
+    function renderGoods() {
+        const grid = document.getElementById("goodsGrid");
+        grid.innerHTML = "";
+        for (let i = 0; i < products.length; i++) {
+            const p = products[i];
+            const card = document.createElement("div");
+            card.className = "goods-card";
+            card.innerHTML =
+                '<div class="goods-picture"><i>' + p.tag + '</i>' + p.emoji + '</div>' +
+                '<h3>' + p.name + '</h3>' +
+                '<p class="goods-desc">' + p.desc + '</p>' +
+                '<p class="goods-price">¥' + p.price.toFixed(2) + '</p>' +
+                '<input type="button" value="加入购物车" onclick="addToCart(' + p.id + ')">';
+            grid.appendChild(card);
+        }
+    }
+
+    function addToCart(id) {
+        cart[id]++;
+        updateCart();
+        document.getElementById("message").textContent = "";
+    }
+
+    function removeFromCart(id) {
+        if (cart[id] > 0) {
+            cart[id]--;
+            updateCart();
+        }
+    }
+
+    function getTimeDiscount(now) {
+        const hour = now.getHours();
+        for (let i = 0; i < timeRules.length; i++) {
+            if (hour >= timeRules[i].start && hour < timeRules[i].end) {
+                return timeRules[i].discount;
+            }
+        }
+        return 0;
+    }
+
+    function updateCart() {
+        const cartItems = document.getElementById("cartItems");
+        cartItems.innerHTML = "";
+
+        let goodsTotal = 0;
+        let hasGoods = false;
+
+        for (let i = 0; i < products.length; i++) {
+            const p = products[i];
+            const qty = cart[p.id];
+            if (qty > 0) {
+                hasGoods = true;
+                const subtotal = qty * p.price;
+                goodsTotal += subtotal;
+                const row = document.createElement("div");
+                row.className = "cart-row";
+                row.innerHTML =
+                    '<p>' + p.emoji + ' ' + p.name + ' × ' + qty + '</p>' +
+                    '<b>¥' + subtotal.toFixed(2) + '</b>' +
+                    '<input type="button" value="移除" onclick="removeFromCart(' + p.id + ')">';
+                cartItems.appendChild(row);
+            }
+        }
+
+        if (!hasGoods) {
+            cartItems.innerHTML = "暂无商品";
+        }
+
+        let deliveryFee = 0;
+        let amountDiscount = 0;
+
+        if (goodsTotal < 59) {
+            deliveryFee = 0;
+            amountDiscount = 0;
+        } else if (goodsTotal < 99) {
+            deliveryFee = 6;
+            amountDiscount = 0;
+        } else {
+            deliveryFee = 0;
+            amountDiscount = 10;
+        }
+
+        const now = new Date();
+        const timeDiscount = hasGoods ? getTimeDiscount(now) : 0;
+        let finalPay = goodsTotal + deliveryFee - amountDiscount - timeDiscount;
+        if (finalPay < 0) finalPay = 0;
+
+        document.getElementById("goodsTotal").textContent = "¥" + goodsTotal.toFixed(2);
+        document.getElementById("deliveryFee").textContent = "¥" + deliveryFee.toFixed(2);
+        document.getElementById("amountDiscount").textContent = "-¥" + amountDiscount.toFixed(2);
+        document.getElementById("timeDiscount").textContent = "-¥" + timeDiscount.toFixed(2);
+        document.getElementById("finalPay").textContent = "¥" + finalPay.toFixed(2);
+    }
+    function updateClock() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, "0");
+        const day = String(now.getDate()).padStart(2, "0");
+        const hour = now.getHours();
+        const minute = now.getMinutes();
+        const second = now.getSeconds();
+
+        document.getElementById("dateText").textContent = year + "-" + month + "-" + day;
+        document.getElementById("digitalTime").textContent =
+            String(hour).padStart(2, "0") + ":" +
+            String(minute).padStart(2, "0") + ":" +
+            String(second).padStart(2, "0");
+
+        document.getElementById("secondHand").style.transform =
+            "translateX(-50%) rotate(" + (second * 6) + "deg)";
+        document.getElementById("minuteHand").style.transform =
+            "translateX(-50%) rotate(" + (minute * 6 + second * 0.1) + "deg)";
+        document.getElementById("hourHand").style.transform =
+            "translateX(-50%) rotate(" + ((hour % 12) * 30 + minute * 0.5) + "deg)";
+
+        updateCart();
+    }
+
+    document.getElementById("checkoutBtn").onclick = function () {
+        const goodsTotal = document.getElementById("goodsTotal").textContent;
+        const finalPay = document.getElementById("finalPay").textContent;
+        const message = document.getElementById("message");
+        if (goodsTotal === "¥0.00") {
+            message.textContent = "请先添加商品";
+        } else {
+            message.textContent = "结算成功：" + finalPay;
+        }
+    };
+
+    renderGoods();
+    updateCart();
+    updateClock();
+    setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>
